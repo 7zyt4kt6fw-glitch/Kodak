@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171512">
+<title>Kodak Pocket</title>
+<style>
+:root{color-scheme:dark;--bg:#171512;--panel:#24211d;--gold:#d9a84e;--muted:#aaa095}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#f7f1e8;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{padding:15px 18px 10px;display:flex;justify-content:space-between;align-items:center}
+h1{font-size:20px;margin:0;letter-spacing:.4px}header small{color:var(--muted)}
+main{max-width:680px;margin:auto;padding:0 12px 22px}
+.view{position:relative;background:#080808;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:62vh;margin:8px auto}
+video,canvas#preview{width:100%;height:100%;object-fit:cover;display:block}
+#preview{position:absolute;inset:0}
+.hint{position:absolute;bottom:12px;left:12px;background:#0009;padding:7px 10px;border-radius:20px;font-size:11px}
+.toptools{display:flex;gap:8px;justify-content:center;margin:10px 0}
+button,select{border:0;border-radius:12px;background:var(--panel);color:#fff;padding:12px 14px;font-size:14px}
+button:active{transform:scale(.98)}button.primary{background:var(--gold);color:#1b1711;font-weight:700}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}
+.filter{padding:11px 4px;font-size:12px;border:1px solid #484038;background:#24211d}
+.filter.active{border:2px solid var(--gold);background:#393024;color:#ffd98e}
+.controls{background:var(--panel);border-radius:16px;padding:13px;margin-top:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;font-size:13px;color:#ddd}
+input[type=range]{width:55%;accent-color:var(--gold)}
+.actions{display:flex;align-items:center;justify-content:center;gap:18px;margin:15px 0}
+.shutter{width:68px;height:68px;border-radius:50%;background:#fff;border:6px solid #c8bda9;box-shadow:0 0 0 3px #fff5}
+.secondary{min-width:78px}
+#status{text-align:center;color:var(--muted);font-size:12px;min-height:18px;margin:8px}
+#saved{display:flex;gap:8px;overflow-x:auto;margin-top:12px}
+#saved img{height:90px;width:68px;object-fit:cover;border-radius:8px}
+footer{text-align:center;color:#82796f;font-size:11px;padding:12px}
+@media(min-width:600px){.view{max-height:66vh}}
+</style>
+</head>
+<body>
+<header><div><h1>KODAK POCKET</h1><small>Film-inspired camera · iPhone</small></div><small>v1.0</small></header>
+<main>
+  <div class="view">
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="preview"></canvas>
+    <div class="hint" id="filmLabel">KODAK GOLD 200</div>
+  </div>
+  <div class="toptools">
+    <button id="switch">↻ Kamera</button>
+    <button id="flash" disabled>Flash tidak tersedia</button>
+    <button id="original">Original</button>
+  </div>
+  <div class="filters" id="filters">
+    <button class="filter active" data-filter="gold">Gold 200</button>
+    <button class="filter" data-filter="portra">Portra 400</button>
+    <button class="filter" data-filter="ultra">UltraMax</button>
+    <button class="filter" data-filter="flash">Flash 2000s</button>
+  </div>
+  <div class="actions">
+    <button class="secondary" id="gallery">Foto</button>
+    <button class="shutter" id="capture" aria-label="Ambil foto"></button>
+    <button class="secondary" id="saveLast" disabled>Simpan</button>
+  </div>
+  <div class="controls">
+    <div class="row"><span>Intensitas filter</span><input id="strength" type="range" min="0" max="100" value="85"><b id="strengthVal">85%</b></div>
+    <div class="row"><span>Exposure</span><input id="exposure" type="range" min="-3" max="3" step="0.3" value="0"><b id="exposureVal">0 EV</b></div>
+    <div class="row"><span>Grain</span><input id="grain" type="range" min="0" max="50" value="25"><b id="grainVal">25</b></div>
+  </div>
+  <div class="controls">
+    <div style="font-weight:700;margin-bottom:10px">PENGATURAN ALA PIXPRO FZ55</div>
+    <div class="row"><span>ISO</span><select id="iso"><option>Auto</option><option>100</option><option selected>200</option><option>400</option><option>800</option><option>1600</option><option>3200</option></select></div>
+    <div class="row"><span>White Balance</span><select id="wb"><option value="auto">Auto</option><option value="daylight">Daylight</option><option value="cloudy">Cloudy</option><option value="fluorescent">Fluorescent</option><option value="incandescent">Incandescent</option></select></div>
+    <div class="row"><span>Color Effect</span><select id="colorEffect"><option value="film">Film preset</option><option value="normal">Normal</option><option value="vivid">Vivid</option><option value="sepia">Sepia</option><option value="bw">B&amp;W</option></select></div>
+    <div class="row"><span>Shutter Speed</span><select id="shutter"><option>Auto</option><option>1/2000</option><option>1/1000</option><option>1/500</option><option>1/250</option><option selected>1/125</option><option>1/60</option><option>1/30</option><option>1/15</option><option>1/8</option><option>1/4</option><option>1/2</option><option>1s</option><option>2s</option><option>4s</option></select></div>
+    <div class="row"><span>Aperture</span><select id="aperture"><option>Auto</option><option>f/2.8</option><option selected>f/3.9</option><option>f/5.6</option><option>f/8</option></select></div>
+    <div class="row"><span>Metering</span><select id="metering"><option>AI / Multi</option><option>Center-weighted</option><option>Spot</option></select></div>
+    <div class="row"><span>Flash</span><select id="flashMode"><option>Off</option><option>Auto</option><option>On</option></select></div>
+    <div style="font-size:11px;line-height:1.45;color:#b9afa2;margin-top:8px">ISO, white balance, EV dan color effect diproses sebagai simulasi pada foto. Shutter, aperture, metering dan flash hanya kontrol tampilan; Safari iPhone tidak memberi akses manual penuh ke sensor kamera.</div>
+  </div>
+  <div id="status">Izinkan akses kamera untuk mulai.</div>
+  <div id="saved"></div>
+  <input id="fileInput" type="file" accept="image/*" hidden>
+</main>
+<footer>Foto diproses di perangkat. Untuk kamera, buka melalui alamat HTTPS di Safari.</footer>
+<script>
+const video=document.querySelector('#video'), canvas=document.querySelector('#preview'), ctx=canvas.getContext('2d',{willReadFrequently:true});
+const filters={
+ gold:{name:'KODAK GOLD 200',warm:1.10,sat:1.05,contrast:1.02,fade:0.035},
+ portra:{name:'KODAK PORTRA 400',warm:1.035,sat:.88,contrast:.94,fade:0.055},
+ ultra:{name:'KODAK ULTRAMAX 400',warm:1.04,sat:1.18,contrast:1.10,fade:0.02},
+ flash:{name:'KODAK FLASH 2000s',warm:1.08,sat:1.12,contrast:1.16,fade:0}
+};
+let current='gold',strength=0.85,exposure=0,grain=25,facing='environment',stream=null,lastBlob=null,raf=0,sourceImage=null;
+let isoSetting='200', wbSetting='auto', colorSetting='film', frameCount=0;
+const status=t=>document.querySelector('#status').textContent=t;
+function updateLabels(){
+ document.querySelector('#filmLabel').textContent=filters[current].name;
+ document.querySelector('#strengthVal').textContent=Math.round(strength*100)+'%';
+ document.querySelector('#exposureVal').textContent=(exposure>0?'+':'')+exposure.toFixed(1)+' EV';
+ document.querySelector('#grainVal').textContent=grain;
+}
+async function startCamera(){
+ if(stream)stream.getTracks().forEach(t=>t.stop());
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1920},height:{ideal:1080}},audio:false});
+  video.srcObject=stream;await video.play();sourceImage=null;status('Kamera aktif. Pilih film lalu tekan tombol putih.');
+  cancelAnimationFrame(raf);drawLoop();
+ }catch(e){status('Kamera tidak bisa dibuka. Pastikan memakai Safari melalui HTTPS dan izinkan Camera.');}
+}
+function processFrame(src,w,h,output){
+ output.width=w;output.height=h;
+ const c=output.getContext('2d',{willReadFrequently:true});
+ c.drawImage(src,0,0,w,h);
+ const img=c.getImageData(0,0,w,h),d=img.data,p=filters[current],s=strength;
+ const exp=Math.pow(2,exposure);
+ const isoVal=isoSetting==='Auto'?200:Number(isoSetting);
+ const isoNoise=Math.max(0,(isoVal-100)/3100)*12;
+ const wbGain={auto:[1,1,1],daylight:[1.04,1.01,.94],cloudy:[1.08,1.02,.91],fluorescent:[.96,1.04,1.08],incandescent:[1.13,1,.78]}[wbSetting]||[1,1,1];
+ const fade=p.fade*s*255;
+ for(let i=0;i<d.length;i+=4){
+  const r=d[i],g=d[i+1],b=d[i+2];
+  const lum=.2126*r+.7152*g+.0722*b;
+  let rr=r*p.warm*wbGain[0],gg=g*(1+(p.warm-1)*.24)*wbGain[1],bb=b*(1-(p.warm-1)*.65)*wbGain[2];
+  rr=lum+(rr-lum)*p.sat;gg=lum+(gg-lum)*p.sat;bb=lum+(bb-lum)*p.sat;
+  if(colorSetting==='vivid'){rr=lum+(rr-lum)*1.25;gg=lum+(gg-lum)*1.25;bb=lum+(bb-lum)*1.25;}
+  if(colorSetting==='bw'){rr=gg=bb=lum;}
+  if(colorSetting==='sepia'){
+   const sr=.393*r+.769*g+.189*b,sg=.349*r+.686*g+.168*b,sb=.272*r+.534*g+.131*b;
+   rr=sr;gg=sg;bb=sb;
+  }
+  const con=v=>(v-128)*p.contrast+128;
+  rr=(r+(con(rr)-r)*s+fade)*exp;
+  gg=(g+(con(gg)-g)*s+fade*.65)*exp;
+  bb=(b+(con(bb)-b)*s-fade*.25)*exp;
+  // Grain/noise is deliberately subtle; ISO is a film-look simulation, not sensor ISO.
+  const n=(Math.random()-.5)*(grain*s*1.15+isoNoise);
+  d[i]=Math.max(0,Math.min(255,rr+n));
+  d[i+1]=Math.max(0,Math.min(255,gg+n));
+  d[i+2]=Math.max(0,Math.min(255,bb+n));
+ }
+ c.putImageData(img,0,0);
+}
+function drawLoop(){
+ frameCount++;
+ if(frameCount%2===0){
+  if(sourceImage){
+   const w=sourceImage.naturalWidth,h=sourceImage.naturalHeight,scale=Math.min(1,480/Math.max(w,h));
+   processFrame(sourceImage,Math.round(w*scale),Math.round(h*scale),canvas);
+  }else if(video.readyState>=2){
+   const w=video.videoWidth||720,h=video.videoHeight||960,scale=Math.min(1,480/Math.max(w,h));
+   processFrame(video,Math.round(w*scale),Math.round(h*scale),canvas);
+  }
+ }
+ raf=requestAnimationFrame(drawLoop);
+}
+function setFilter(f){current=f;document.querySelectorAll('.filter').forEach(b=>b.classList.toggle('active',b.dataset.filter===f));updateLabels();}
+document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{sourceImage=null;strength=0.85;document.querySelector('#strength').value=85;setFilter(b.dataset.filter);});
+document.querySelector('#original').onclick=()=>{strength=0;exposure=0;grain=0;isoSetting='Auto';wbSetting='auto';colorSetting='normal';document.querySelector('#strength').value=0;document.querySelector('#exposure').value=0;document.querySelector('#grain').value=0;document.querySelector('#iso').value='Auto';document.querySelector('#wb').value='auto';document.querySelector('#colorEffect').value='normal';updateLabels();document.querySelector('#filmLabel').textContent='ORIGINAL';};
+document.querySelector('#strength').oninput=e=>{strength=e.target.value/100;updateLabels()};
+document.querySelector('#exposure').oninput=e=>{exposure=+e.target.value;updateLabels()};
+document.querySelector('#grain').oninput=e=>{grain=+e.target.value;updateLabels()};
+document.querySelector('#iso').onchange=e=>{isoSetting=e.target.value;};
+document.querySelector('#wb').onchange=e=>{wbSetting=e.target.value;};
+document.querySelector('#colorEffect').onchange=e=>{colorSetting=e.target.value;};
+document.querySelector('#switch').onclick=()=>{facing=facing==='environment'?'user':'environment';startCamera()};
+document.querySelector('#capture').onclick=()=>{
+ if(!sourceImage&&!video.videoWidth){status('Kamera belum siap.');return;}
+ const out=document.createElement('canvas');
+ if(sourceImage)processFrame(sourceImage,sourceImage.naturalWidth,sourceImage.naturalHeight,out);
+ else processFrame(video,video.videoWidth,video.videoHeight,out);
+ out.toBlob(blob=>{if(!blob){status('Gagal membuat foto. Coba lagi.');return;}lastBlob=blob;const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='KodakPocket-'+Date.now()+'.jpg';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);document.querySelector('#saveLast').disabled=false;const img=document.createElement('img');img.src=url;document.querySelector('#saved').prepend(img);status('Foto diproses dan diunduh. Buka hasil unduhan untuk menyimpan ke Foto.');},'image/jpeg',.94);
+};
+document.querySelector('#gallery').onclick=()=>document.querySelector('#fileInput').click();
+document.querySelector('#fileInput').onchange=e=>{
+ const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{sourceImage=im;status('Foto dari galeri dimuat. Filter bisa diubah lalu ambil/simpan.');};im.src=URL.createObjectURL(f);
+};
+document.querySelector('#saveLast').onclick=()=>{if(!lastBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(lastBlob);a.download='KodakPocket-'+Date.now()+'.jpg';a.click();};
+updateLabels();
+if(navigator.mediaDevices?.getUserMedia)startCamera();else status('Browser ini tidak mendukung akses kamera. Buka lewat Safari pada alamat HTTPS.');
+drawLoop();
+</script>
+</body></html>
